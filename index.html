@@ -3,287 +3,469 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>伊犁行程攻略 & 地图</title>
+<title>新疆伊犁环线 · 10天9晚自驾攻略</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f8f9fa;color:#333}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f5f5;color:#333}
 
-/* 顶部导航 */
-.header{background:linear-gradient(135deg,#2e7d32,#43a047);color:#fff;padding:20px 16px 16px;text-align:center}
-.header h1{font-size:22px;margin-bottom:4px}
-.header p{font-size:14px;opacity:.85}
+/* 导航 */
+.header{
+  background:linear-gradient(135deg,#1b5e20,#388e3c);
+  color:#fff;padding:24px 16px 16px;text-align:center;
+  position:relative;overflow:hidden
+}
+.header h1{font-size:20px;margin-bottom:6px;letter-spacing:1px}
+.header .sub{font-size:13px;opacity:.85;margin-bottom:10px}
+.header .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.header .tags span{
+  background:rgba(255,255,255,.15);padding:3px 10px;border-radius:12px;
+  font-size:11px;backdrop-filter:blur(4px)
+}
 
-/* Tab 切换 */
-.tabs{display:flex;background:#fff;border-bottom:1px solid #e0e0e0;position:sticky;top:0;z-index:1000}
-.tab{flex:1;text-align:center;padding:12px 0;font-size:15px;font-weight:500;color:#666;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s}
+/* 概览卡片 */
+.overview{background:#fff;margin:-10px 12px 0;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.08);position:relative;z-index:2}
+.overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ov-item{text-align:center;padding:6px 0}
+.ov-item .icon{font-size:18px}
+.ov-item .label{font-size:11px;color:#999;margin-top:2px}
+.ov-item .value{font-size:13px;font-weight:600;color:#333;margin-top:1px}
+.ov-item.full{grid-column:1/-1;border-top:1px solid #eee;padding-top:10px;margin-top:4px}
+.ov-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ov-row span{background:#e8f5e9;padding:2px 10px;border-radius:10px;font-size:12px;color:#2e7d32}
+
+/* Tab */
+.tabs{
+  display:flex;background:#fff;border-bottom:1px solid #e0e0e0;
+  position:sticky;top:0;z-index:1000;margin-top:0
+}
+.tab{flex:1;text-align:center;padding:10px 0;font-size:14px;font-weight:500;color:#666;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s}
 .tab.active{color:#2e7d32;border-bottom-color:#2e7d32}
-.tab-content{display:none}
+.tab-content{display:none;padding:0}
 .tab-content.active{display:block}
 
-/* 地图容器 */
-#map{height:500px;width:100%}
+/* 地图 */
+#map{height:480px;width:100%}
 
-/* 攻略区 */
-.itinerary{padding:16px}
-.day-card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.day-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.day-num{background:#2e7d32;color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0}
-.day-title{font-size:16px;font-weight:600;color:#2e7d32}
-.day-date{font-size:12px;color:#999;margin-left:auto}
-.spot{display:flex;align-items:flex-start;gap:10px;padding:6px 0;border-left:2px solid #e8f5e9;padding-left:12px;margin-left:4px}
-.spot-dot{width:8px;height:8px;border-radius:50%;background:#43a047;flex-shrink:0;margin-top:5px}
+/* 攻略内容 */
+.itinerary{padding:12px}
+.day-card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.day-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.day-num{background:#2e7d32;color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+.day-title{font-size:15px;font-weight:600;color:#2e7d32}
+.day-icon{font-size:14px;margin-left:auto}
+.spot{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-left:2px solid #e8f5e9;padding-left:10px;margin-left:4px}
+.spot-dot{width:7px;height:7px;border-radius:50%;background:#43a047;flex-shrink:0;margin-top:5px}
 .spot-info{flex:1}
-.spot-name{font-size:14px;font-weight:500;color:#333}
-.spot-desc{font-size:13px;color:#666;margin-top:2px;line-height:1.5}
-.spot-tips{font-size:12px;color:#999;margin-top:2px}
-.tips-box{background:#fff8e1;border-left:3px solid #ffa000;padding:10px 12px;border-radius:4px;margin-top:10px;font-size:13px;color:#6d4c00;line-height:1.6}
-.section-title{font-size:15px;font-weight:600;color:#333;margin:16px 0 10px;padding-left:4px}
-.note-list{list-style:none}
-.note-list li{font-size:13px;color:#555;padding:6px 0;padding-left:20px;position:relative;line-height:1.5}
-.note-list li::before{content:"•";position:absolute;left:0;color:#2e7d32;font-weight:bold}
+.spot-name{font-size:13px;font-weight:500;color:#333}
+.spot-desc{font-size:12px;color:#666;margin-top:1px;line-height:1.5}
 
-/* 弹出窗 */
-.leaflet-popup-content h3{margin-bottom:4px;color:#333}
-.leaflet-popup-content p{margin:2px 0;font-size:13px;color:#666}
-.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;margin:2px 2px 0 0}
-.tag-scenic{background:#e8f5e9;color:#2e7d32}
-.tag-food{background:#fff3e0;color:#e65100}
-.tag-hotel{background:#e3f2fd;color:#1565c0}
-.tag-transport{background:#f3e5f5;color:#6a1b9a}
+/* 高亮框 */
+.alert-box{border-radius:8px;padding:10px 12px;margin-top:8px;font-size:12px;line-height:1.6}
+.alert-red{background:#fff5f5;border-left:3px solid #e53935;color:#c62828}
+.alert-green{background:#e8f5e9;border-left:3px solid #43a047;color:#2e7d32}
+.alert-yellow{background:#fff8e1;border-left:3px solid #ffa000;color:#6d4c00}
+.alert-blue{background:#e3f2fd;border-left:3px solid #1e88e5;color:#1565c0}
+
+/* 小标签 */
+.badge{padding:1px 7px;border-radius:8px;font-size:10px;display:inline-block;margin-right:3px}
+.badge-green{background:#e8f5e9;color:#2e7d32}
+.badge-orange{background:#fff3e0;color:#e65100}
+.badge-blue{background:#e3f2fd;color:#1565c0}
+.badge-purple{background:#f3e5f5;color:#6a1b9a}
+
+/* 分节 */
+.section-title{font-size:14px;font-weight:600;color:#333;margin:14px 0 8px;padding-left:4px;display:flex;align-items:center;gap:6px}
+.note-list{list-style:none}
+.note-list li{font-size:12px;color:#555;padding:5px 0;padding-left:18px;position:relative;line-height:1.5}
+.note-list li::before{content:"•";position:absolute;left:4px;color:#2e7d32;font-weight:bold}
+
+.popup-marker .popup-title{font-weight:600;font-size:14px;color:#333}
+.popup-marker .popup-desc{font-size:12px;color:#666;margin-top:2px}
 </style>
 </head>
 <body>
 
 <div class="header">
-  <h1>🌿 伊犁七日深度游</h1>
-  <p>赛里木湖 · 那拉提 · 喀拉峻 · 巴音布鲁克 · 独库公路</p>
+  <h1>🏔️ 新疆伊犁环线</h1>
+  <div class="sub">10天9晚 · 自驾 · 露营+酒店混合</div>
+  <div class="tags">
+    <span>📅 10天行程</span>
+    <span>🚗 伊宁自驾</span>
+    <span>🏕️ 露营+酒店</span>
+    <span>💰 约5000-8000元/人</span>
+  </div>
+</div>
+
+<div class="overview">
+  <div class="overview-grid">
+    <div class="ov-item"><div class="icon">📅</div><div class="value">10天</div><div class="label">行程天数</div></div>
+    <div class="ov-item"><div class="icon">🚗</div><div class="value">伊宁自驾</div><div class="label">交通方式</div></div>
+    <div class="ov-item"><div class="icon">🏕️</div><div class="value">露营+酒店</div><div class="label">住宿混合</div></div>
+    <div class="ov-item"><div class="icon">💰</div><div class="value">5000-8000元</div><div class="label">预算/人</div></div>
+    <div class="ov-item full">
+      <div class="ov-row">
+        <span>🏕️ 可露营</span>
+        <span>🏨 住酒店</span>
+        <span>⚠️ 需抢票</span>
+        <span>🧭 高海拔</span>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="tabs">
-  <div class="tab active" onclick="switchTab('map-tab',this)">🗺️ 地图</div>
-  <div class="tab" onclick="switchTab('guide-tab',this)">📖 攻略</div>
+  <div class="tab active" onclick="switchTab('guide-tab',this)">📖 攻略</div>
+  <div class="tab" onclick="switchTab('map-tab',this)">🗺️ 地图</div>
 </div>
 
-<div id="map-tab" class="tab-content active">
-  <div id="map"></div>
-</div>
-
-<div id="guide-tab" class="tab-content">
+<!-- 攻略页 -->
+<div id="guide-tab" class="tab-content active">
   <div class="itinerary">
 
+    <!-- Day 1 -->
     <div class="day-card">
       <div class="day-header">
         <span class="day-num">D1</span>
-        <span class="day-title">抵达伊宁</span>
-        <span class="day-date">Day 1</span>
+        <span class="day-title">抵达伊宁 → 赛里木湖</span>
+        <span class="day-icon">🏕️</span>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
-          <div class="spot-name">✈️ 伊宁机场 / 🚄 伊宁站</div>
-          <div class="spot-desc">抵达伊犁首府伊宁市。建议上午到达，下午逛喀赞其民俗街。</div>
-          <div class="spot-tips">📍 住宿推荐：伊宁市六星街附近民宿</div>
+          <div class="spot-name">✈️ 抵达伊宁</div>
+          <div class="spot-desc">建议上午抵达，取车、采购露营物资（超市买水、零食、自热锅等）</div>
         </div>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
-          <div class="spot-name">🏠 喀赞其民俗旅游区</div>
-          <div class="spot-desc">蓝色小镇，维吾尔族风情街区，免费参观。可品尝手工冰淇淋（3-5元/球）。</div>
-          <div class="spot-tips">⏰ 游玩时间：2-3小时 | 🎫 免费</div>
+          <div class="spot-name">🚗 伊宁 → 赛里木湖（约2h）</div>
+          <div class="spot-desc">连霍高速直达，沿途经果子沟，可远眺果子沟大桥</div>
         </div>
+      </div>
+      <div class="spot">
+        <span class="spot-dot"></span>
+        <div class="spot-info">
+          <div class="spot-name">💧 赛里木湖 · 环湖</div>
+          <div class="spot-desc">东门进南门出，环湖约90km。湖水湛蓝，5-6月湖边野花盛开，经常能看到天鹅</div>
+        </div>
+      </div>
+      <div class="alert-box alert-blue">
+        🏕️ <strong>露营：</strong>赛里木湖（南门营地/野营）
+      </div>
+      <div class="alert-box alert-green">
+        ✅ <strong>购票：</strong>公众号购票，无需抢。🎫 145元/人（含自驾）
       </div>
     </div>
 
+    <!-- Day 2 -->
     <div class="day-card">
       <div class="day-header">
         <span class="day-num">D2</span>
-        <span class="day-title">伊宁 → 赛里木湖</span>
-        <span class="day-date">Day 2</span>
+        <span class="day-title">赛湖日出 → 果子沟 → 伊宁</span>
+        <span class="day-icon">🏨</span>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
-          <div class="spot-name">🚗 伊宁 → 赛里木湖（约 2h）</div>
-          <div class="spot-desc">连霍高速直达，沿途可看到果子沟大桥全景。</div>
+          <div class="spot-name">🌅 赛湖日出</div>
+          <div class="spot-desc">早起看赛里木湖日出，晨光洒在湖面上，色彩层次绝美</div>
         </div>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
-          <div class="spot-name">💧 赛里木湖</div>
-          <div class="spot-desc">大西洋最后一滴眼泪。环湖约90公里，建议自驾环湖，东门进南门出。湖水蓝得不可思议，5-6月湖边野花盛开，天鹅常出现。</div>
-          <div class="spot-tips">⏰ 游玩时间：4-6小时 | 🎫 145元/人（含自驾）</div>
+          <div class="spot-name">🌉 果子沟大桥观景台</div>
+          <div class="spot-desc">出赛湖后经过果子沟大桥，金顶观景台是绝佳拍摄点，大桥横跨峡谷非常壮观</div>
         </div>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
-          <div class="spot-name">🌉 果子沟大桥</div>
-          <div class="spot-desc">过赛里木湖后经过，可在观景台停车拍照。大桥横跨峡谷，非常壮观。</div>
-          <div class="spot-tips">📸 最佳拍摄点：果子沟金顶观景台</div>
+          <div class="spot-name">🚗 返回伊宁</div>
+          <div class="spot-desc">下午返回伊宁市，休整补给。可逛六星街/喀赞其</div>
         </div>
       </div>
-      <div class="tips-box">
-        💡 建议：当晚住清水河镇或霍城县，方便第二天看薰衣草。
+      <div class="alert-box alert-yellow">
+        🏨 <strong>住宿：</strong>伊宁市酒店（六星街附近民宿推荐）
       </div>
     </div>
 
+    <!-- Day 3 -->
     <div class="day-card">
       <div class="day-header">
         <span class="day-num">D3</span>
-        <span class="day-title">霍城薰衣草 → 特克斯</span>
-        <span class="day-date">Day 3</span>
+        <span class="day-title">伊宁 → 喀拉峻 → 特克斯</span>
+        <span class="day-icon">🏨/🏕️</span>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
-          <div class="spot-name">💜 霍城薰衣草基地</div>
-          <div class="spot-desc">东方普罗旺斯！推荐解忧公主薰衣草园或晃晃村。6月中-7月初为最佳花期，一望无际的紫色花海，配上远处的雪山背景。</div>
-          <div class="spot-tips">⏰ 游玩时间：2小时 | 🎫 35元/人 | 📸 早上光线最佳</div>
+          <div class="spot-name">🚗 伊宁 → 喀拉峻草原（约2.5h）</div>
+          <div class="spot-desc">途经特克斯八卦城，先去喀拉峻景区</div>
         </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🚗 霍城 → 特克斯（约 3h）</div>
-          <div class="spot-desc">途经伊宁，走伊昭公路或绕行。伊昭公路（白石峰段）风景绝美。</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🔯 特克斯八卦城</div>
-          <div class="spot-desc">世界唯一保存完整的八卦格局城市，没有红绿灯。登上八卦城中心观景台可看到全城八卦布局。</div>
-          <div class="spot-tips">⏰ 游玩时间：1-2小时 | 🎫 免费</div>
-        </div>
-      </div>
-      <div class="tips-box">
-        💡 当晚住特克斯县城，方便次日前往喀拉峻草原（仅20分钟车程）。
-      </div>
-    </div>
-
-    <div class="day-card">
-      <div class="day-header">
-        <span class="day-num">D4</span>
-        <span class="day-title">喀拉峻草原</span>
-        <span class="day-date">Day 4</span>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
           <div class="spot-name">🌿 喀拉峻草原</div>
-          <div class="spot-desc">世界自然遗产，五花草甸。草原起伏如波浪，远处雪山连绵。分为东喀拉峻和西喀拉峻，建议走布拉克门票站进入，乘坐区间车游览。鲜花台、猎鹰台是精华。</div>
-          <div class="spot-tips">⏰ 游玩时间：5-7小时 | 🎫 275元/人（全域票）</div>
+          <div class="spot-desc">世界自然遗产，五花草甸。鲜花台、猎鹰台是精华区域，草原起伏如波浪，远处雪山连绵</div>
+        </div>
+      </div>
+      <div class="alert-box alert-green">
+        ✅ <strong>购票：</strong>公众号购票，无需抢。🎫 275元/人（全域票）
+      </div>
+      <div class="alert-box alert-blue">
+        🏨/🏕️ <strong>住宿：</strong>特克斯县城（推荐连住）或喀拉峻草原露营
+      </div>
+    </div>
+
+    <!-- Day 4 -->
+    <div class="day-card">
+      <div class="day-header">
+        <span class="day-num">D4</span>
+        <span class="day-title">特克斯 → 琼库什台秘境</span>
+        <span class="day-icon">🏕️</span>
+      </div>
+      <div class="spot">
+        <span class="spot-dot"></span>
+        <div class="spot-info">
+          <div class="spot-name">🚗 特克斯 → 琼库什台（约2.5h）</div>
+          <div class="spot-desc">山路弯多，风景绝美。沿途经过喀拉峻后山，雪山森林草原同框</div>
         </div>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
-          <div class="spot-name">🏔️ 阔克苏峡谷（可选）</div>
-          <div class="spot-desc">喀拉峻景区的另一部分，鳄鱼湾、人体草原、九曲十八弯，适合摄影爱好者。</div>
-          <div class="spot-tips">⏰ 约2-3小时</div>
+          <div class="spot-name">🏞️ 琼库什台</div>
+          <div class="spot-desc">乌孙古道入口，哈萨克原始村落。后山是秘境中的秘境，连绵起伏的"人体草原"曲线，日落时分光影绝美。</div>
         </div>
       </div>
-      <div class="tips-box">
-        💡 建议：在特克斯连住两晚，玩完喀拉峻回特克斯住宿。草原上风大温度低，记得带外套。
+      <div class="alert-box alert-blue">
+        🏕️ <strong>露营：</strong>琼库什台后山（绝美星空露营地）
       </div>
     </div>
 
+    <!-- Day 5 -->
     <div class="day-card">
       <div class="day-header">
         <span class="day-num">D5</span>
-        <span class="day-title">特克斯 → 那拉提</span>
-        <span class="day-date">Day 5</span>
+        <span class="day-title">琼库什台 → 昭苏 → 夏塔</span>
+        <span class="day-icon">🏨/🏕️</span>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
-          <div class="spot-name">🚗 特克斯 → 那拉提（约 3.5h）</div>
-          <div class="spot-desc">途经巩乃斯河谷，风景如画。建议走G578国道转G218。</div>
+          <div class="spot-name">🚗 琼库什台 → 昭苏（约3h）</div>
+          <div class="spot-desc">走特克斯方向，经昭苏县城</div>
         </div>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
-          <div class="spot-name">🌄 那拉提草原</div>
-          <div class="spot-desc">新疆最著名的空中草原。分空中草原、河谷草原、盘龙谷三条线。空中草原线必去，游牧人家站可骑马上山（80元/小时）。6月野花遍野，远处雪山映衬，随手一拍都是壁纸。</div>
-          <div class="spot-tips">⏰ 游玩时间：5-6小时 | 🎫 95元/人+区间车40-60元</div>
+          <div class="spot-name">🌻 昭苏油菜花/天马</div>
+          <div class="spot-desc">7月百万亩油菜花盛开，金黄一片。昭苏也是天马之乡，可看天马浴河表演</div>
         </div>
       </div>
-      <div class="tips-box">
-        💡 建议：当晚住那拉提镇。推荐住镇上的民宿，很多带院子，开窗见山。
+      <div class="spot">
+        <span class="spot-dot"></span>
+        <div class="spot-info">
+          <div class="spot-name">🏔️ 夏塔景区入口</div>
+          <div class="spot-desc">下午抵达夏塔，入住景区附近</div>
+        </div>
+      </div>
+      <div class="alert-box alert-blue">
+        🏨/🏕️ <strong>住宿：</strong>夏塔景区外民宿/露营
       </div>
     </div>
 
+    <!-- Day 6 -->
     <div class="day-card">
       <div class="day-header">
         <span class="day-num">D6</span>
-        <span class="day-title">那拉提 → 巴音布鲁克</span>
-        <span class="day-date">Day 6</span>
+        <span class="day-title">夏塔全天徒步看冰川</span>
+        <span class="day-icon">🏨/🏕️</span>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
-          <div class="spot-name">🚗 那拉提 → 巴音布鲁克（约 3h）</div>
-          <div class="spot-desc">走独库公路中段，翻越天山。沿途从森林草原过渡到高寒草甸，一路景色变换。</div>
+          <div class="spot-name">🧊 夏塔古道徒步</div>
+          <div class="spot-desc">全天徒步夏塔古道（单程约12km）。区间车到温泉酒店，徒步至冰川脚下。沿途雪山、森林、草原、野花交替，木扎尔特冰川近在咫尺。越往后风景越震撼</div>
+        </div>
+      </div>
+      <div class="spot">
+        <span class="spot-dot"></span>
+        <div class="spot-info">
+          <div class="spot-name">📷 精华路段</div>
+          <div class="spot-desc">鲜花台→卡拉房子→冰川末端。建议骑马部分路段（省体力），徒步鞋必备</div>
+        </div>
+      </div>
+      <div class="alert-box alert-yellow">
+        ⚠️ <strong>门票：</strong>"智游昭苏"公众号，建议提前3-5天购票。🎫 40元/人+区间车40元
+      </div>
+      <div class="alert-box alert-blue">
+        🏨/🏕️ <strong>住宿：</strong>夏塔景区外连住或露营
+      </div>
+    </div>
+
+    <!-- Day 7 -->
+    <div class="day-card">
+      <div class="day-header">
+        <span class="day-num">D7</span>
+        <span class="day-title">夏塔 → 那拉提</span>
+        <span class="day-icon">🏨/🏕️</span>
+      </div>
+      <div class="spot">
+        <span class="spot-dot"></span>
+        <div class="spot-info">
+          <div class="spot-name">🚗 夏塔 → 那拉提（约5h）</div>
+          <div class="spot-desc">全程国道，经特克斯、巩乃斯河谷。路程较长，建议早点出发</div>
+        </div>
+      </div>
+      <div class="spot">
+        <span class="spot-dot"></span>
+        <div class="spot-info">
+          <div class="spot-name">🌄 那拉提镇抵达</div>
+          <div class="spot-desc">下午到达那拉提镇，入住休息，为明天全天自驾做准备</div>
+        </div>
+      </div>
+      <div class="alert-box alert-blue">
+        🏨/🏕️ <strong>住宿：</strong>那拉提镇（推荐有院子的民宿）
+      </div>
+    </div>
+
+    <!-- Day 8 -->
+    <div class="day-card">
+      <div class="day-header">
+        <span class="day-num">D8</span>
+        <span class="day-title">那拉提自驾全天 <span style="color:#e53935;font-size:12px">⚠️需抢票</span></span>
+        <span class="day-icon">🏨/🏕️</span>
+      </div>
+      <div class="alert-box alert-red">
+        ⚠️ <strong>那拉提自驾票：每天限300辆！</strong><br>
+        提前7天在"那拉提旅游"公众号/小程序抢票<br>
+        🕐 放票时间：每天早上 <strong>7:00</strong>（设闹钟！）<br>
+        抢不到可坐区间车 135元/人
+      </div>
+      <div class="spot">
+        <span class="spot-dot"></span>
+        <div class="spot-info">
+          <div class="spot-name">🚗 那拉提自驾路线</div>
+          <div class="spot-desc">自驾车可走空中草原、河谷草原、盘龙谷三条线。空中草原必去，游牧人家站可骑马上山（80元/小时）</div>
+        </div>
+      </div>
+      <div class="alert-box alert-green">
+        ✅ <strong>自驾票：</strong>300元/车（含司机+乘客），省去区间车费用
+      </div>
+      <div class="alert-box alert-blue">
+        🏨/🏕️ <strong>住宿：</strong>那拉提镇连住或那拉提河边露营
+      </div>
+    </div>
+
+    <!-- Day 9 -->
+    <div class="day-card">
+      <div class="day-header">
+        <span class="day-num">D9</span>
+        <span class="day-title">那拉提 → 巴音布鲁克日落</span>
+        <span class="day-icon">🏨</span>
+      </div>
+      <div class="spot">
+        <span class="spot-dot"></span>
+        <div class="spot-info">
+          <div class="spot-name">🚗 那拉提 → 巴音布鲁克（约3h）</div>
+          <div class="spot-desc">走独库公路中段，翻越天山。沿途从森林草原过渡到高寒草甸</div>
         </div>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
           <div class="spot-name">🏞️ 巴音布鲁克草原</div>
-          <div class="spot-desc">中国第二大草原。核心看点：九曲十八弯的开都河日落，运气好能看到"九个太阳"奇观。天鹅湖保护区可观野生天鹅。草原辽阔，区间车往返需1.5小时。</div>
-          <div class="spot-tips">⏰ 游玩时间：4-5小时（务必16:00前进入看日落）<br>🎫 140元/人（含区间车）</div>
+          <div class="spot-desc"><strong>务必16:00前进入景区！</strong>坐区间车约1h到九曲十八弯，等待日落。运气好能看到"九个太阳"倒影奇观。天鹅湖保护区可看野生天鹅</div>
         </div>
       </div>
-      <div class="tips-box">
-        💡 再次提醒：巴音布鲁克镇海拔2500米，早晚很冷（夏天也是5-15°C），一定带厚外套！
+      <div class="alert-box alert-green">
+        ✅ <strong>购票：</strong>公众号购票，建议提前购买。🎫 140元/人（含区间车）
+      </div>
+      <div class="alert-box alert-yellow">
+        🏨 <strong>住宿：</strong>巴音布鲁克镇酒店（❌ 高海拔+晚上冷+蚊虫多，不可露营）<br>
+        🌡️ 海拔2500m，夏天晚上5-10°C，一定要带厚外套！
       </div>
     </div>
 
+    <!-- Day 10 -->
     <div class="day-card">
       <div class="day-header">
-        <span class="day-num">D7</span>
-        <span class="day-title">独库公路 → 返回伊宁</span>
-        <span class="day-date">Day 7</span>
+        <span class="day-num">D10</span>
+        <span class="day-title">独库公路 → 伊宁 → 返程</span>
+        <span class="day-icon">🏁</span>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
           <div class="spot-name">🛣️ 独库公路北段</div>
-          <div class="spot-desc">中国最美公路之一。从巴音布鲁克沿独库北行，经哈希勒根达坂（海拔3400米），沿途有雪山、峡谷、森林、草原，一日看四季，十里不同天。途中可在乔尔玛烈士陵园停留致敬。</div>
-          <div class="spot-tips">⚠️ 通常6月初-10月开放，出发前确认通车状态</div>
+          <div class="spot-desc">巴音布鲁克→独山子段，经哈希勒根达坂（海拔3400m），一日看四季，十里不同天。乔尔玛烈士陵园可停留致敬</div>
         </div>
       </div>
       <div class="spot">
         <span class="spot-dot"></span>
         <div class="spot-info">
-          <div class="spot-name">🚗 独山子 → 伊宁（约 4h）</div>
-          <div class="spot-desc">独库公路终点独山子，经奎屯、精河返回伊宁市。结束愉快的伊犁之旅！</div>
+          <div class="spot-name">🚗 独山子 → 伊宁（约4h）</div>
+          <div class="spot-desc">经奎屯、精河返回伊宁，还车，结束旅程！</div>
         </div>
+      </div>
+      <div class="alert-box alert-yellow">
+        ⚠️ 独库公路通常6月初-10月开放，出发前确认通车状态
       </div>
     </div>
 
+    <!-- 重要信息汇总 -->
     <div class="day-card" style="background:#fff8e1">
-      <div class="section-title">📋 实用贴士</div>
+      <div class="section-title">🆘 自驾抢票提醒</div>
+      <div class="alert-box alert-red" style="margin-bottom:6px">
+        ⚠️ <strong>那拉提自驾票：每天限300辆！</strong><br>
+        提前7天在"那拉提旅游"公众号/小程序抢<br>
+        🕐 放票时间：每天早上 <strong>7:00</strong>（设闹钟！）<br>
+        抢不到可坐区间车135元/人
+      </div>
+      <div class="alert-box alert-green" style="margin-bottom:4px">✅ 赛里木湖：公众号购票，无需抢</div>
+      <div class="alert-box alert-green" style="margin-bottom:4px">✅ 喀拉峻：公众号购票，无需抢</div>
+      <div class="alert-box alert-yellow" style="margin-bottom:4px">✅ 夏塔："智游昭苏"公众号，建议提前3-5天</div>
+      <div class="alert-box alert-green" style="margin-bottom:4px">✅ 巴音布鲁克：公众号购票，建议提前购买</div>
+    </div>
+
+    <div class="day-card">
+      <div class="section-title">🏕️ 露营信息</div>
+      <div class="alert-box alert-blue" style="margin-bottom:4px">
+        ✅ <strong>可以露营：</strong>赛里木湖（南门营地/野营）、喀拉峻草原、琼库什台后山、夏塔景区外、那拉提河边
+      </div>
+      <div class="alert-box alert-yellow">
+        ❌ <strong>必须住酒店：</strong>伊宁市区、特克斯县城、巴音布鲁克镇（高海拔、晚上冷、蚊虫多）、昭苏县城
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="section-title">🧳 行李建议</div>
       <ul class="note-list">
-        <li><strong>最佳季节：</strong>6月中-8月，草原绿了、花开了、独库公路通了</li>
-        <li><strong>交通方式：</strong>建议全程租车自驾（伊宁取还），或包车（约500-800元/天）</li>
-        <li><strong>天气穿搭：</strong>白天25-30°C，早晚10-15°C。带冲锋衣/薄羽绒，防晒霜必备</li>
-        <li><strong>证件：</strong>身份证随身带，新疆安检较多</li>
-        <li><strong>饮食：</strong>羊肉串、大盘鸡、手抓饭、烤包子、手工酸奶都值得尝</li>
-        <li><strong>加油：</strong>看到加油站就加满，景区间距离较远</li>
+        <li>☀️ 防晒霜+墨镜+帽子（高原紫外线极强！）</li>
+        <li>🧥 冲锋衣/羽绒服（赛湖/巴音布鲁克晚上5-10°C）</li>
+        <li>🥾 徒步鞋（夏塔徒步必备）</li>
+        <li>⛺ 帐篷+睡袋（温标0°C左右）</li>
+        <li>📱 离线地图（新疆部分路段无信号）</li>
+        <li>⛽ 沿途见加油站就加满油</li>
       </ul>
     </div>
 
   </div>
 </div>
 
+<!-- 地图页 -->
+<div id="map-tab" class="tab-content">
+  <div id="map"></div>
+</div>
+
 <script>
-// Tab 切换
 function switchTab(tabId, el) {
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -292,38 +474,38 @@ function switchTab(tabId, el) {
   if (tabId === 'map-tab') setTimeout(() => map.invalidateSize(), 100);
 }
 
-// 地图
-const map = L.map('map').setView([43.9, 82.5], 7);
+const map = L.map('map').setView([43.7, 82.8], 7);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 18,
-  attribution: '&copy; <a href="https://openstreetmap.org/copyright">OSM</a>'
+  attribution: '&copy; OSM'
 }).addTo(map);
 
 const places = [
-  { name: '伊宁', lat: 43.914, lng: 81.319, desc: '伊犁首府·喀赞其民俗街', tag: 'transport' },
-  { name: '赛里木湖', lat: 44.598, lng: 81.168, desc: '大西洋最后一滴眼泪', tag: 'scenic' },
-  { name: '果子沟大桥', lat: 44.385, lng: 81.125, desc: '壮观的峡谷大桥', tag: 'scenic' },
-  { name: '霍城薰衣草', lat: 44.052, lng: 80.880, desc: '东方普罗旺斯·6-7月花期', tag: 'scenic' },
-  { name: '特克斯八卦城', lat: 43.220, lng: 81.840, desc: '世界唯一八卦城·无红绿灯', tag: 'scenic' },
+  { name: '伊宁', lat: 43.914, lng: 81.319, desc: '起终点·取还车', tag: 'transport' },
+  { name: '赛里木湖', lat: 44.598, lng: 81.168, desc: '大西洋最后一滴眼泪·露营🏕️', tag: 'scenic' },
+  { name: '果子沟大桥', lat: 44.385, lng: 81.125, desc: '壮观峡谷大桥', tag: 'scenic' },
   { name: '喀拉峻草原', lat: 43.180, lng: 82.500, desc: '世界自然遗产·五花草甸', tag: 'scenic' },
-  { name: '琼库什台', lat: 43.080, lng: 82.130, desc: '乌孙古道入口·原始村落', tag: 'scenic' },
-  { name: '那拉提草原', lat: 43.430, lng: 83.640, desc: '空中草原·最美牧场', tag: 'scenic' },
-  { name: '巴音布鲁克', lat: 43.030, lng: 84.150, desc: '九曲十八弯·天鹅湖', tag: 'scenic' },
+  { name: '特克斯', lat: 43.220, lng: 81.840, desc: '八卦城·无红绿灯', tag: 'hotel' },
+  { name: '琼库什台', lat: 43.080, lng: 82.130, desc: '乌孙古道·秘境露营🏕️', tag: 'scenic' },
+  { name: '昭苏', lat: 43.150, lng: 81.130, desc: '油菜花海·天马之乡', tag: 'scenic' },
+  { name: '夏塔', lat: 42.680, lng: 80.530, desc: '冰川徒步·夏塔古道🧊', tag: 'scenic' },
+  { name: '那拉提草原', lat: 43.430, lng: 83.640, desc: '空中草原·自驾需抢票⚠️', tag: 'scenic' },
+  { name: '巴音布鲁克', lat: 43.030, lng: 84.150, desc: '九曲十八弯·日落🌅', tag: 'scenic' },
   { name: '独库公路', lat: 43.600, lng: 83.800, desc: '最美公路·一日四季', tag: 'transport' },
-  { name: '昭苏油菜花', lat: 43.150, lng: 81.130, desc: '百万亩油菜花海·7月盛开', tag: 'scenic' },
 ];
 
 places.forEach(p => {
-  const color = p.tag === 'scenic' ? '#2e7d32' : p.tag === 'food' ? '#e65100' : p.tag === 'hotel' ? '#1565c0' : '#6a1b9a';
+  const colorMap = { scenic: '#2e7d32', food: '#e65100', hotel: '#1565c0', transport: '#6a1b9a' };
+  const color = colorMap[p.tag] || '#999';
   L.circleMarker([p.lat, p.lng], { radius: 8, color, fillColor: color, fillOpacity: 0.7 })
     .addTo(map)
-    .bindPopup(`<div><h3>${p.name}</h3><span class="tag tag-${p.tag}">${p.tag === 'scenic' ? '景点' : '交通'}</span><p>${p.desc || ''}</p></div>`);
+    .bindPopup(`<div class="popup-marker"><div class="popup-title">${p.name}</div><div class="popup-desc">${p.desc}</div></div>`);
 });
 
-// 行程路线
 const route = [
-  [43.914,81.319], [44.598,81.168], [44.385,81.125], [44.052,80.880],
-  [43.220,81.840], [43.180,82.500], [43.430,83.640], [43.030,84.150]
+  [43.914,81.319],[44.598,81.168],[44.385,81.125],[43.180,82.500],
+  [43.220,81.840],[43.080,82.130],[43.150,81.130],[42.680,80.530],
+  [43.430,83.640],[43.030,84.150],[43.600,83.800],[43.914,81.319]
 ];
 L.polyline(route, { color: '#e65100', weight: 2, dashArray: '6, 6' }).addTo(map);
 </script>
