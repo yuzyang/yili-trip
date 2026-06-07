@@ -3,511 +3,651 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>新疆伊犁环线 · 10天9晚自驾攻略</title>
+<title>新疆伊犁环线 · 10天自驾攻略</title>
+<meta name="description" content="赛里木湖·喀拉峻·琼库什台·夏塔·那拉提·巴音布鲁克 — 伊犁大环线">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f5f5;color:#333}
-
-/* 导航 */
-.header{
-  background:linear-gradient(135deg,#1b5e20,#388e3c);
-  color:#fff;padding:24px 16px 16px;text-align:center;
-  position:relative;overflow:hidden
+/* ═══════════════════════════════════════════
+   Design System — edit :root to change theme
+   ═══════════════════════════════════════════ */
+:root {
+  --bg-primary:    #ffffff;
+  --bg-secondary:  #f5f5f7;
+  --bg-tertiary:   #fbfbfd;
+  --bg-grouped:    #f2f2f7;
+  --bg-elevated:   #ffffff;
+  --text-primary:   #1d1d1f;
+  --text-secondary: #86868b;
+  --text-tertiary:  #aeaeb2;
+  --accent:        #0071e3;
+  --accent-hover:  #0077ed;
+  --tint-red:    #ff3b30;
+  --tint-orange: #ff9500;
+  --tint-green:  #34c759;
+  --tint-blue:   #007aff;
+  --tint-purple: #af52de;
+  --tint-pink:   #ff2d55;
+  --separator:  rgba(60, 60, 67, .12);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:  0 4px 14px rgba(0,0,0,.08);
+  --shadow-lg:  0 8px 30px rgba(0,0,0,.12);
+  --radius-sm:  8px;
+  --radius-md:  12px;
+  --radius-lg:  16px;
+  --radius-xl:  20px;
+  --safe-top:    env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
-.header h1{font-size:20px;margin-bottom:6px;letter-spacing:1px}
-.header .sub{font-size:13px;opacity:.85;margin-bottom:10px}
-.header .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.header .tags span{
-  background:rgba(255,255,255,.15);padding:3px 10px;border-radius:12px;
-  font-size:11px;backdrop-filter:blur(4px)
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+               "Helvetica Neue", "Arial", sans-serif;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.47059;
+  letter-spacing: -0.022em;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Map ── */
+#map { width: 100%; height: 40vh; min-height: 280px; position: sticky; top: 0; z-index: 100; }
+.locate-btn {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+  border: none; box-shadow: 0 1px 4px rgba(0,0,0,.18);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.locate-btn.active { color: #007aff; }
+@keyframes loc-pulse {
+  0%   { transform: scale(1); opacity: .55; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.loc-pulse {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: rgba(0,122,255,.25);
+  animation: loc-pulse 1.6s ease-out infinite;
 }
 
-/* 概览卡片 */
-.overview{background:#fff;margin:-10px 12px 0;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.08);position:relative;z-index:2}
-.overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ov-item{text-align:center;padding:6px 0}
-.ov-item .icon{font-size:18px}
-.ov-item .label{font-size:11px;color:#999;margin-top:2px}
-.ov-item .value{font-size:13px;font-weight:600;color:#333;margin-top:1px}
-.ov-item.full{grid-column:1/-1;border-top:1px solid #eee;padding-top:10px;margin-top:4px}
-.ov-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.ov-row span{background:#e8f5e9;padding:2px 10px;border-radius:10px;font-size:12px;color:#2e7d32}
-
-/* Tab */
-.tabs{
-  display:flex;background:#fff;border-bottom:1px solid #e0e0e0;
-  position:sticky;top:0;z-index:1000;margin-top:0
+/* ── Tabs ── */
+.tabs {
+  display: flex; gap: 6px; padding: 12px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  background: rgba(255,255,255,.85); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px); position: sticky; top: 40vh; z-index: 99;
+  border-bottom: .5px solid var(--separator); scrollbar-width: none;
 }
-.tab{flex:1;text-align:center;padding:10px 0;font-size:14px;font-weight:500;color:#666;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s}
-.tab.active{color:#2e7d32;border-bottom-color:#2e7d32}
-.tab-content{display:none;padding:0}
-.tab-content.active{display:block}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex-shrink: 0; padding: 7px 16px; border-radius: 980px; border: none;
+  background: var(--bg-grouped); color: var(--text-secondary);
+  font-size: 14px; font-weight: 500; cursor: pointer; transition: all .25s ease;
+  white-space: nowrap; letter-spacing: -0.01em;
+}
+.tab:active { transform: scale(.96); }
+.tab.active { background: var(--accent); color: #fff; }
 
-/* 地图 */
-#map{height:480px;width:100%}
+/* ── Main content ── */
+.content { max-width: 680px; margin: 0 auto; padding: 16px 16px calc(24px + var(--safe-bottom)); }
 
-/* 攻略内容 */
-.itinerary{padding:12px}
-.day-card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.day-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.day-num{background:#2e7d32;color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
-.day-title{font-size:15px;font-weight:600;color:#2e7d32}
-.day-icon{font-size:14px;margin-left:auto}
-.spot{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-left:2px solid #e8f5e9;padding-left:10px;margin-left:4px}
-.spot-dot{width:7px;height:7px;border-radius:50%;background:#43a047;flex-shrink:0;margin-top:5px}
-.spot-info{flex:1}
-.spot-name{font-size:13px;font-weight:500;color:#333}
-.spot-desc{font-size:12px;color:#666;margin-top:1px;line-height:1.5}
+/* ── Overview ── */
+.hero { text-align: center; padding: 28px 20px 20px; }
+.hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+.hero .subtitle { font-size: 17px; color: var(--text-secondary); margin-top: 6px; font-weight: 400; }
 
-/* 高亮框 */
-.alert-box{border-radius:8px;padding:10px 12px;margin-top:8px;font-size:12px;line-height:1.6}
-.alert-red{background:#fff5f5;border-left:3px solid #e53935;color:#c62828}
-.alert-green{background:#e8f5e9;border-left:3px solid #43a047;color:#2e7d32}
-.alert-yellow{background:#fff8e1;border-left:3px solid #ffa000;color:#6d4c00}
-.alert-blue{background:#e3f2fd;border-left:3px solid #1e88e5;color:#1565c0}
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.info-card { background: var(--bg-elevated); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
+.info-card .label { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 6px; }
+.info-card .value { font-size: 15px; font-weight: 600; line-height: 1.4; }
 
-/* 小标签 */
-.badge{padding:1px 7px;border-radius:8px;font-size:10px;display:inline-block;margin-right:3px}
-.badge-green{background:#e8f5e9;color:#2e7d32}
-.badge-orange{background:#fff3e0;color:#e65100}
-.badge-blue{background:#e3f2fd;color:#1565c0}
-.badge-purple{background:#f3e5f5;color:#6a1b9a}
+/* ── Section headers ── */
+.section-head { font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .03em; padding: 20px 0 8px; }
 
-/* 分节 */
-.section-title{font-size:14px;font-weight:600;color:#333;margin:14px 0 8px;padding-left:4px;display:flex;align-items:center;gap:6px}
-.note-list{list-style:none}
-.note-list li{font-size:12px;color:#555;padding:5px 0;padding-left:18px;position:relative;line-height:1.5}
-.note-list li::before{content:"•";position:absolute;left:4px;color:#2e7d32;font-weight:bold}
+/* ── Day header ── */
+.day-head { padding: 20px 0 12px; }
+.day-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.day-head p { font-size: 15px; color: var(--text-secondary); margin-top: 2px; }
 
-.popup-marker .popup-title{font-weight:600;font-size:14px;color:#333}
-.popup-marker .popup-desc{font-size:12px;color:#666;margin-top:2px}
+/* ── Route bar ── */
+.route-bar { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 14px; box-shadow: var(--shadow-sm); font-size: 13px; color: var(--text-secondary); line-height: 1.7; white-space: pre-line; }
+.route-bar strong { color: var(--text-primary); }
+
+/* ── Timeline ── */
+.timeline { position: relative; padding-left: 24px; }
+.timeline::before { content: ''; position: absolute; left: 7px; top: 20px; bottom: 20px; width: 1.5px; background: var(--separator); }
+.tl-item { position: relative; margin-bottom: 10px; }
+.tl-dot { position: absolute; left: -20px; top: 18px; width: 10px; height: 10px; border-radius: 50%; z-index: 1; box-shadow: 0 0 0 3px var(--bg-secondary); }
+.tl-dot.food    { background: var(--tint-red); }
+.tl-dot.spot    { background: var(--tint-blue); }
+.tl-dot.hotel   { background: var(--tint-orange); }
+.tl-dot.drink   { background: var(--tint-purple); }
+.tl-dot.transport { background: var(--text-tertiary); }
+
+/* ── Card ── */
+.card { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm); transition: box-shadow .25s ease; cursor: pointer; }
+.card:active { box-shadow: var(--shadow-md); }
+.card .time { font-size: 12px; font-weight: 600; color: var(--text-tertiary); letter-spacing: .01em; }
+.card .name { font-size: 17px; font-weight: 600; margin: 2px 0 4px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 6px; }
+.card .desc { font-size: 14px; color: var(--text-secondary); line-height: 1.45; }
+
+/* Badge */
+.badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; }
+.badge.food   { background: rgba(255,59,48,.1);  color: var(--tint-red); }
+.badge.spot   { background: rgba(0,122,255,.1);  color: var(--tint-blue); }
+.badge.drink  { background: rgba(175,82,222,.1); color: var(--tint-purple); }
+
+/* Budget */
+.budget { display: inline-block; margin-top: 6px; padding: 3px 10px; background: var(--bg-grouped); border-radius: var(--radius-sm); font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+
+/* Payment */
+.pays { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.pay { font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+.pay.ok  { background: rgba(52,199,89,.1);  color: var(--tint-green); }
+.pay.no  { background: rgba(255,59,48,.08); color: var(--tint-red); }
+.pay.idk { background: rgba(255,149,0,.1);  color: var(--tint-orange); }
+
+/* Links row */
+.links { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 8px 14px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; border: none; cursor: pointer;
+  text-decoration: none !important; transition: filter .2s;
+}
+.btn:active { filter: brightness(.9); }
+.btn.nav    { background: var(--accent); color: #fff; }
+.btn.xhs    { background: #ff2442; color: #fff; }
+.btn.dp     { background: #ffa700; color: #fff; }
+.btn.rsv    { background: var(--tint-green); color: #fff; }
+
+/* Action Sheet */
+.as-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,.35); backdrop-filter: blur(2px);
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+.as-overlay.show { opacity: 1; pointer-events: auto; }
+.as-sheet {
+  width: 100%; max-width: 420px;
+  padding: 0 8px 34px;
+  transform: translateY(100%); transition: transform .3s cubic-bezier(.22,1,.36,1);
+}
+.as-overlay.show .as-sheet { transform: translateY(0); }
+.as-group {
+  background: rgba(255,255,255,.88); backdrop-filter: blur(20px);
+  border-radius: 14px; overflow: hidden; margin-bottom: 8px;
+}
+.as-group .as-item {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px; font-size: 18px; color: #007aff; font-weight: 500;
+  border: none; background: none; width: 100%; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.as-group .as-item + .as-item { border-top: .5px solid rgba(0,0,0,.12); }
+.as-group .as-item:active { background: rgba(0,0,0,.06); }
+.as-cancel { font-weight: 600; }
+
+/* Details — default open */
+.details {
+  margin-top: 10px; padding-top: 10px;
+  border-top: .5px solid var(--separator);
+  font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+}
+.details.closed { display: none; }
+
+/* ── Overview day list ── */
+.day-list .card { margin-bottom: 8px; }
+.day-list .card .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+/* ── Payment summary ── */
+.pay-summary { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm); font-size: 13px; line-height: 1.7; margin-bottom: 10px; }
+.pay-summary h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.pay-summary .warn { color: var(--tint-red); }
+.pay-summary .ok-text { color: var(--tint-green); }
+
+/* ── Legend ── */
+.legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 0; font-size: 12px; color: var(--text-secondary); }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* ── Leaflet overrides ── */
+.leaflet-popup-content-wrapper { border-radius: var(--radius-md) !important; box-shadow: var(--shadow-lg) !important; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important; }
+.leaflet-popup-content { font-size: 14px !important; line-height: 1.5 !important; margin: 12px 14px !important; }
+.leaflet-popup-content a { color: var(--accent) !important; }
+.leaflet-popup-tip { background: #fff !important; }
+.leaflet-control-zoom a { width: 34px !important; height: 34px !important; line-height: 34px !important; font-size: 16px !important; border-radius: 10px !important; background: rgba(255,255,255,.85) !important; -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; border: .5px solid var(--separator) !important; color: var(--text-primary) !important; }
+.leaflet-control-zoom { border-radius: 12px !important; overflow: hidden; box-shadow: var(--shadow-md) !important; border: none !important; }
+.leaflet-control-attribution { font-size: 9px !important; opacity: .5; }
 </style>
 </head>
 <body>
 
-<div class="header">
-  <h1>🏔️ 新疆伊犁环线</h1>
-  <div class="sub">10天9晚 · 自驾 · 露营+酒店混合</div>
-  <div class="tags">
-    <span>📅 10天行程</span>
-    <span>🚗 伊宁自驾</span>
-    <span>🏕️ 露营+酒店</span>
-    <span>💰 约5000-8000元/人</span>
-  </div>
-</div>
-
-<div class="overview">
-  <div class="overview-grid">
-    <div class="ov-item"><div class="icon">📅</div><div class="value">10天</div><div class="label">行程天数</div></div>
-    <div class="ov-item"><div class="icon">🚗</div><div class="value">伊宁自驾</div><div class="label">交通方式</div></div>
-    <div class="ov-item"><div class="icon">🏕️</div><div class="value">露营+酒店</div><div class="label">住宿混合</div></div>
-    <div class="ov-item"><div class="icon">💰</div><div class="value">5000-8000元</div><div class="label">预算/人</div></div>
-    <div class="ov-item full">
-      <div class="ov-row">
-        <span>🏕️ 可露营</span>
-        <span>🏨 住酒店</span>
-        <span>⚠️ 需抢票</span>
-        <span>🧭 高海拔</span>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="tabs">
-  <div class="tab active" onclick="switchTab('guide-tab',this)">📖 攻略</div>
-  <div class="tab" onclick="switchTab('map-tab',this)">🗺️ 地图</div>
-</div>
-
-<!-- 攻略页 -->
-<div id="guide-tab" class="tab-content active">
-  <div class="itinerary">
-
-    <!-- Day 1 -->
-    <div class="day-card">
-      <div class="day-header">
-        <span class="day-num">D1</span>
-        <span class="day-title">抵达伊宁 → 赛里木湖</span>
-        <span class="day-icon">🏕️</span>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">✈️ 抵达伊宁</div>
-          <div class="spot-desc">建议上午抵达，取车、采购露营物资（超市买水、零食、自热锅等）</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🚗 伊宁 → 赛里木湖（约2h）</div>
-          <div class="spot-desc">连霍高速直达，沿途经果子沟，可远眺果子沟大桥</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">💧 赛里木湖 · 环湖</div>
-          <div class="spot-desc">东门进南门出，环湖约90km。湖水湛蓝，5-6月湖边野花盛开，经常能看到天鹅</div>
-        </div>
-      </div>
-      <div class="alert-box alert-blue">
-        🏕️ <strong>露营：</strong>赛里木湖（南门营地/野营）
-      </div>
-      <div class="alert-box alert-green">
-        ✅ <strong>购票：</strong>公众号购票，无需抢。🎫 145元/人（含自驾）
-      </div>
-    </div>
-
-    <!-- Day 2 -->
-    <div class="day-card">
-      <div class="day-header">
-        <span class="day-num">D2</span>
-        <span class="day-title">赛湖日出 → 果子沟 → 伊宁</span>
-        <span class="day-icon">🏨</span>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🌅 赛湖日出</div>
-          <div class="spot-desc">早起看赛里木湖日出，晨光洒在湖面上，色彩层次绝美</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🌉 果子沟大桥观景台</div>
-          <div class="spot-desc">出赛湖后经过果子沟大桥，金顶观景台是绝佳拍摄点，大桥横跨峡谷非常壮观</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🚗 返回伊宁</div>
-          <div class="spot-desc">下午返回伊宁市，休整补给。可逛六星街/喀赞其</div>
-        </div>
-      </div>
-      <div class="alert-box alert-yellow">
-        🏨 <strong>住宿：</strong>伊宁市酒店（六星街附近民宿推荐）
-      </div>
-    </div>
-
-    <!-- Day 3 -->
-    <div class="day-card">
-      <div class="day-header">
-        <span class="day-num">D3</span>
-        <span class="day-title">伊宁 → 喀拉峻 → 特克斯</span>
-        <span class="day-icon">🏨/🏕️</span>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🚗 伊宁 → 喀拉峻草原（约2.5h）</div>
-          <div class="spot-desc">途经特克斯八卦城，先去喀拉峻景区</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🌿 喀拉峻草原</div>
-          <div class="spot-desc">世界自然遗产，五花草甸。鲜花台、猎鹰台是精华区域，草原起伏如波浪，远处雪山连绵</div>
-        </div>
-      </div>
-      <div class="alert-box alert-green">
-        ✅ <strong>购票：</strong>公众号购票，无需抢。🎫 275元/人（全域票）
-      </div>
-      <div class="alert-box alert-blue">
-        🏨/🏕️ <strong>住宿：</strong>特克斯县城（推荐连住）或喀拉峻草原露营
-      </div>
-    </div>
-
-    <!-- Day 4 -->
-    <div class="day-card">
-      <div class="day-header">
-        <span class="day-num">D4</span>
-        <span class="day-title">特克斯 → 琼库什台秘境</span>
-        <span class="day-icon">🏕️</span>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🚗 特克斯 → 琼库什台（约2.5h）</div>
-          <div class="spot-desc">山路弯多，风景绝美。沿途经过喀拉峻后山，雪山森林草原同框</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🏞️ 琼库什台</div>
-          <div class="spot-desc">乌孙古道入口，哈萨克原始村落。后山是秘境中的秘境，连绵起伏的"人体草原"曲线，日落时分光影绝美。</div>
-        </div>
-      </div>
-      <div class="alert-box alert-blue">
-        🏕️ <strong>露营：</strong>琼库什台后山（绝美星空露营地）
-      </div>
-    </div>
-
-    <!-- Day 5 -->
-    <div class="day-card">
-      <div class="day-header">
-        <span class="day-num">D5</span>
-        <span class="day-title">琼库什台 → 昭苏 → 夏塔</span>
-        <span class="day-icon">🏨/🏕️</span>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🚗 琼库什台 → 昭苏（约3h）</div>
-          <div class="spot-desc">走特克斯方向，经昭苏县城</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🌻 昭苏油菜花/天马</div>
-          <div class="spot-desc">7月百万亩油菜花盛开，金黄一片。昭苏也是天马之乡，可看天马浴河表演</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🏔️ 夏塔景区入口</div>
-          <div class="spot-desc">下午抵达夏塔，入住景区附近</div>
-        </div>
-      </div>
-      <div class="alert-box alert-blue">
-        🏨/🏕️ <strong>住宿：</strong>夏塔景区外民宿/露营
-      </div>
-    </div>
-
-    <!-- Day 6 -->
-    <div class="day-card">
-      <div class="day-header">
-        <span class="day-num">D6</span>
-        <span class="day-title">夏塔全天徒步看冰川</span>
-        <span class="day-icon">🏨/🏕️</span>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🧊 夏塔古道徒步</div>
-          <div class="spot-desc">全天徒步夏塔古道（单程约12km）。区间车到温泉酒店，徒步至冰川脚下。沿途雪山、森林、草原、野花交替，木扎尔特冰川近在咫尺。越往后风景越震撼</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">📷 精华路段</div>
-          <div class="spot-desc">鲜花台→卡拉房子→冰川末端。建议骑马部分路段（省体力），徒步鞋必备</div>
-        </div>
-      </div>
-      <div class="alert-box alert-yellow">
-        ⚠️ <strong>门票：</strong>"智游昭苏"公众号，建议提前3-5天购票。🎫 40元/人+区间车40元
-      </div>
-      <div class="alert-box alert-blue">
-        🏨/🏕️ <strong>住宿：</strong>夏塔景区外连住或露营
-      </div>
-    </div>
-
-    <!-- Day 7 -->
-    <div class="day-card">
-      <div class="day-header">
-        <span class="day-num">D7</span>
-        <span class="day-title">夏塔 → 那拉提</span>
-        <span class="day-icon">🏨/🏕️</span>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🚗 夏塔 → 那拉提（约5h）</div>
-          <div class="spot-desc">全程国道，经特克斯、巩乃斯河谷。路程较长，建议早点出发</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🌄 那拉提镇抵达</div>
-          <div class="spot-desc">下午到达那拉提镇，入住休息，为明天全天自驾做准备</div>
-        </div>
-      </div>
-      <div class="alert-box alert-blue">
-        🏨/🏕️ <strong>住宿：</strong>那拉提镇（推荐有院子的民宿）
-      </div>
-    </div>
-
-    <!-- Day 8 -->
-    <div class="day-card">
-      <div class="day-header">
-        <span class="day-num">D8</span>
-        <span class="day-title">那拉提自驾全天 <span style="color:#e53935;font-size:12px">⚠️需抢票</span></span>
-        <span class="day-icon">🏨/🏕️</span>
-      </div>
-      <div class="alert-box alert-red">
-        ⚠️ <strong>那拉提自驾票：每天限300辆！</strong><br>
-        提前7天在"那拉提旅游"公众号/小程序抢票<br>
-        🕐 放票时间：每天早上 <strong>7:00</strong>（设闹钟！）<br>
-        抢不到可坐区间车 135元/人
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🚗 那拉提自驾路线</div>
-          <div class="spot-desc">自驾车可走空中草原、河谷草原、盘龙谷三条线。空中草原必去，游牧人家站可骑马上山（80元/小时）</div>
-        </div>
-      </div>
-      <div class="alert-box alert-green">
-        ✅ <strong>自驾票：</strong>300元/车（含司机+乘客），省去区间车费用
-      </div>
-      <div class="alert-box alert-blue">
-        🏨/🏕️ <strong>住宿：</strong>那拉提镇连住或那拉提河边露营
-      </div>
-    </div>
-
-    <!-- Day 9 -->
-    <div class="day-card">
-      <div class="day-header">
-        <span class="day-num">D9</span>
-        <span class="day-title">那拉提 → 巴音布鲁克日落</span>
-        <span class="day-icon">🏨</span>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🚗 那拉提 → 巴音布鲁克（约3h）</div>
-          <div class="spot-desc">走独库公路中段，翻越天山。沿途从森林草原过渡到高寒草甸</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🏞️ 巴音布鲁克草原</div>
-          <div class="spot-desc"><strong>务必16:00前进入景区！</strong>坐区间车约1h到九曲十八弯，等待日落。运气好能看到"九个太阳"倒影奇观。天鹅湖保护区可看野生天鹅</div>
-        </div>
-      </div>
-      <div class="alert-box alert-green">
-        ✅ <strong>购票：</strong>公众号购票，建议提前购买。🎫 140元/人（含区间车）
-      </div>
-      <div class="alert-box alert-yellow">
-        🏨 <strong>住宿：</strong>巴音布鲁克镇酒店（❌ 高海拔+晚上冷+蚊虫多，不可露营）<br>
-        🌡️ 海拔2500m，夏天晚上5-10°C，一定要带厚外套！
-      </div>
-    </div>
-
-    <!-- Day 10 -->
-    <div class="day-card">
-      <div class="day-header">
-        <span class="day-num">D10</span>
-        <span class="day-title">独库公路 → 伊宁 → 返程</span>
-        <span class="day-icon">🏁</span>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🛣️ 独库公路北段</div>
-          <div class="spot-desc">巴音布鲁克→独山子段，经哈希勒根达坂（海拔3400m），一日看四季，十里不同天。乔尔玛烈士陵园可停留致敬</div>
-        </div>
-      </div>
-      <div class="spot">
-        <span class="spot-dot"></span>
-        <div class="spot-info">
-          <div class="spot-name">🚗 独山子 → 伊宁（约4h）</div>
-          <div class="spot-desc">经奎屯、精河返回伊宁，还车，结束旅程！</div>
-        </div>
-      </div>
-      <div class="alert-box alert-yellow">
-        ⚠️ 独库公路通常6月初-10月开放，出发前确认通车状态
-      </div>
-    </div>
-
-    <!-- 重要信息汇总 -->
-    <div class="day-card" style="background:#fff8e1">
-      <div class="section-title">🆘 自驾抢票提醒</div>
-      <div class="alert-box alert-red" style="margin-bottom:6px">
-        ⚠️ <strong>那拉提自驾票：每天限300辆！</strong><br>
-        提前7天在"那拉提旅游"公众号/小程序抢<br>
-        🕐 放票时间：每天早上 <strong>7:00</strong>（设闹钟！）<br>
-        抢不到可坐区间车135元/人
-      </div>
-      <div class="alert-box alert-green" style="margin-bottom:4px">✅ 赛里木湖：公众号购票，无需抢</div>
-      <div class="alert-box alert-green" style="margin-bottom:4px">✅ 喀拉峻：公众号购票，无需抢</div>
-      <div class="alert-box alert-yellow" style="margin-bottom:4px">✅ 夏塔："智游昭苏"公众号，建议提前3-5天</div>
-      <div class="alert-box alert-green" style="margin-bottom:4px">✅ 巴音布鲁克：公众号购票，建议提前购买</div>
-    </div>
-
-    <div class="day-card">
-      <div class="section-title">🏕️ 露营信息</div>
-      <div class="alert-box alert-blue" style="margin-bottom:4px">
-        ✅ <strong>可以露营：</strong>赛里木湖（南门营地/野营）、喀拉峻草原、琼库什台后山、夏塔景区外、那拉提河边
-      </div>
-      <div class="alert-box alert-yellow">
-        ❌ <strong>必须住酒店：</strong>伊宁市区、特克斯县城、巴音布鲁克镇（高海拔、晚上冷、蚊虫多）、昭苏县城
-      </div>
-    </div>
-
-    <div class="day-card">
-      <div class="section-title">🧳 行李建议</div>
-      <ul class="note-list">
-        <li>☀️ 防晒霜+墨镜+帽子（高原紫外线极强！）</li>
-        <li>🧥 冲锋衣/羽绒服（赛湖/巴音布鲁克晚上5-10°C）</li>
-        <li>🥾 徒步鞋（夏塔徒步必备）</li>
-        <li>⛺ 帐篷+睡袋（温标0°C左右）</li>
-        <li>📱 离线地图（新疆部分路段无信号）</li>
-        <li>⛽ 沿途见加油站就加满油</li>
-      </ul>
-    </div>
-
-  </div>
-</div>
-
-<!-- 地图页 -->
-<div id="map-tab" class="tab-content">
-  <div id="map"></div>
-</div>
+<div id="map"></div>
+<div class="tabs" id="tabs"></div>
+<div class="content" id="content"></div>
 
 <script>
-function switchTab(tabId, el) {
-  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById(tabId).classList.add('active');
-  el.classList.add('active');
-  if (tabId === 'map-tab') setTimeout(() => map.invalidateSize(), 100);
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  REPLACE THIS SECTION — Hotel and Days data                 ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+const HOTEL = {
+    name: '伊宁市区',
+    addr: '伊宁市·六星街/喀赞其周边',
+    lat: 43.9150,
+    lng: 81.3100,
+    gmap: '伊宁市',
+    notes: '推荐住宿在六星街或喀赞其附近，方便出发和补给物资'
+  };
+
+
+
+
+const DAYS = [
+  { id: 0, label: '总览', color: '#0071e3', locations: [] },
+  {
+    id: 1, label: 'Day 1', title: 'Day 1 — 抵达伊宁 → 赛里木湖', date: '抵达日', color: '#34c759',
+    locations: [
+      { name:'伊宁机场取车', type:'transport', time:'抵达', lat:43.9555, lng:81.3342, desc:'抵达伊宁机场，提前预订租车', pay:1, detail:'建议提前在携程/神州租车预订SUV。' },
+      { name:'伊宁→赛里木湖', type:'transport', time:'12:00-14:00', lat:44.3, lng:81.5, desc:'连霍高速 140km 约2h' },
+      { name:'赛里木湖环湖', type:'spot', time:'14:00-19:00', lat:44.5930, lng:81.1900, desc:'东门进南门出，逆时针环湖约90km。停靠：月亮湾、S弯、克勒涌珠、松树头', pay:1, budget:'门票70+自驾145元/人', detail:'"赛里木湖旅游"公众号购票。7月湖水湛蓝+湖边野花盛开。' },
+      { name:'赛里木湖露营', type:'hotel', time:'晚间', lat:44.5200, lng:81.1500, desc:'南门附近露营基地或找野营点', pay:1, budget:'露营免费/营地费约100元', detail:'南门附近有露营基地（水电）。湖边晚风大，温度约10\u2103，带防风帐篷。' },
+      { name:'赛湖观星', type:'spot', time:'夜晚', lat:44.5500, lng:81.1600, desc:'湖边光污染少，银河清晰可见', pay:1 },
+    ]
+  },
+  {
+    id: 2, label: 'Day 2', title: 'Day 2 — 赛湖日出 → 果子沟 → 伊宁', date: '第2天', color: '#ff9500',
+    locations: [
+      { name:'赛湖日出', type:'spot', time:'06:00-07:00', lat:44.5300, lng:81.1700, desc:'早起看湖面晨雾+日照金山' },
+      { name:'果子沟金顶观景台', type:'spot', time:'09:00-10:00', lat:44.4800, lng:81.1100, desc:'免费观景台，俯瞰赛湖+大桥全景', budget:'免费' },
+      { name:'果子沟大桥', type:'spot', time:'10:00-10:30', lat:44.4600, lng:81.1000, desc:'中国最美大桥之一' },
+      { name:'喀赞其民俗村', type:'spot', time:'14:00-16:00', lat:43.9075, lng:81.3175, desc:'蓝色小镇，维吾尔族风情街，尝伊孜海尔冰淇淋', pay:1, budget:'免费', detail:'推荐伊孜海尔手工冰淇淋（原味），逛逛手工地毯店。' },
+      { name:'六星街夜市', type:'spot', time:'17:00-20:00', lat:43.9235, lng:81.3060, desc:'文艺街区+夜市，烤包子、格瓦斯', pay:1, detail:'六星街夜市推荐：老字号烤包子、面肺子、格瓦斯。' },
+      { name:'伊宁市区住宿', type:'hotel', time:'晚间', lat:43.9150, lng:81.3100, desc:'伊宁市区酒店休整补给', pay:1, budget:'300-500元/晚', detail:'建议在伊宁补充自驾物资（水、零食、露营装备）。' },
+    ]
+  },
+  {
+    id: 3, label: 'Day 3', title: 'Day 3 — 伊宁 → 喀拉峻 → 特克斯', date: '第3天', color: '#af52de',
+    locations: [
+      { name:'伊宁→喀拉峻', type:'transport', time:'09:00-11:00', lat:43.2, lng:81.8, desc:'伊宁→喀拉峻 120km 约2h' },
+      { name:'喀拉峻草原', type:'spot', time:'11:00-16:00', lat:43.0800, lng:82.2100, desc:'鲜花台→猎鹰台，7月野花漫山遍野', pay:1, budget:'全域票275元', detail:'"喀拉峻旅游"公众号购票，无需抢票。走东西喀拉峻+阔克苏大峡谷全域。' },
+      { name:'阔克苏大峡谷', type:'spot', time:'16:00-17:30', lat:43.0500, lng:82.1300, desc:'人体草原+鳄鱼湾', pay:1 },
+      { name:'特克斯八卦城', type:'spot', time:'18:00-19:30', lat:43.2185, lng:81.8360, desc:'世界唯一八卦城，城北观景台俯瞰全景', budget:'免费', detail:'城北山坡观景台俯瞰八卦城，城内无红绿灯很有趣。' },
+      { name:'特克斯住宿', type:'hotel', time:'晚间', lat:43.2150, lng:81.8330, desc:'特克斯县城酒店或草原露营', budget:'酒店200-400元/晚' },
+    ]
+  },
+  {
+    id: 4, label: 'Day 4', title: 'Day 4 — 特克斯 → 琼库什台秘境', date: '第4天', color: '#ff2d55',
+    locations: [
+      { name:'特克斯→琼库什台', type:'transport', time:'09:00-11:30', lat:43.0, lng:82.2, desc:'90km山路约2.5h，沿途风景绝美', detail:'山路弯道多，SUV体验更佳。沿途三个观景台可停靠拍照。' },
+      { name:'琼库什台古村', type:'spot', time:'11:30-13:00', lat:42.8700, lng:82.2900, desc:'哈萨克古村落，雪山森林木屋', budget:'免费' },
+      { name:'后山徒步/骑马', type:'spot', time:'13:00-17:00', lat:42.8600, lng:82.2800, desc:'骑马80元/h或徒步到后山观景台，360\u00b0全景', pay:1, detail:'琼库什台是伊犁最美村落之一。后山视野极佳，面朝雪山。' },
+      { name:'琼库什台露营', type:'hotel', time:'晚间', lat:42.8650, lng:82.2850, desc:'后山绝美露营点，面朝雪山扎营', pay:1, budget:'露营免费', detail:'后山很多露营点。也可以住村里民宿（200-600元）。推荐扎营看星空。' },
+    ]
+  },
+  {
+    id: 5, label: 'Day 5', title: 'Day 5 — 琼库什台 → 昭苏 → 夏塔', date: '第5天', color: '#ff9500',
+    locations: [
+      { name:'琼库什台→昭苏', type:'transport', time:'09:00-12:00', lat:43.0, lng:81.5, desc:'经特克斯→昭苏 160km 约3h' },
+      { name:'昭苏油菜花海', type:'spot', time:'12:00-13:30', lat:43.1600, lng:81.1300, desc:'7月万亩油菜花+天山雪山背景', pay:1, budget:'免费', detail:'公路两边都是花海。也可去天马文化园看汗血宝马。' },
+      { name:'昭苏→夏塔', type:'transport', time:'13:30-14:30', lat:42.9, lng:80.8, desc:'昭苏→夏塔 70km 约1h' },
+      { name:'夏塔安顿', type:'hotel', time:'15:00', lat:42.7100, lng:80.5000, desc:'夏塔景区外民宿/扎营', budget:'民宿200-400元/晚', detail:'提前在"智游昭苏"公众号购买次日门票和区间车票。' },
+    ]
+  },
+  {
+    id: 6, label: 'Day 6', title: 'Day 6 — 夏塔全天徒步', date: '第6天', color: '#34c759',
+    locations: [
+      { name:'夏塔景区进山', type:'transport', time:'08:30-09:00', lat:42.7050, lng:80.4950, desc:'坐区间车进景区（40元/人）', pay:1, budget:'门票40+区间车40元' },
+      { name:'温泉酒店→将军桥', type:'spot', time:'09:00-11:00', lat:42.6900, lng:80.4300, desc:'区间车终点开始徒步，约3km', detail:'也可骑马。将军桥附近风景绝美。' },
+      { name:'将军桥→鲜花台', type:'spot', time:'11:00-13:00', lat:42.6800, lng:80.4000, desc:'森林+雪山精华段，沿途见土拨鼠', pay:1, detail:'徒步约2h，木扎尔特冰川越来越近。' },
+      { name:'鲜花台→冰川脚', type:'spot', time:'13:00-15:00', lat:42.6600, lng:80.3700, desc:'近距离看木扎尔特冰川（视体力，往返约4h）', pay:1, detail:'量力而行，高原徒步注意节奏。' },
+      { name:'返回夏塔住宿', type:'hotel', time:'晚间', lat:42.7100, lng:80.5000, desc:'出景区回民宿/露营' },
+    ]
+  },
+  {
+    id: 7, label: 'Day 7', title: 'Day 7 — 夏塔 → 那拉提', date: '第7天', color: '#007aff',
+    locations: [
+      { name:'夏塔→那拉提', type:'transport', time:'08:00-12:30', lat:43.2, lng:82.5, desc:'全程约320km，4-4.5h（昭苏→特克斯→巩乃斯→那拉提）', detail:'沿途巩乃斯河谷风景优美，可停车拍照。' },
+      { name:'那拉提镇', type:'hotel', time:'13:00', lat:43.4400, lng:83.4200, desc:'抵达那拉提镇，找住宿扎营', budget:'酒店300-500元/晚', detail:'到得早下午可先去河谷草原（不用自驾票）。' },
+      { name:'那拉提河谷草原', type:'spot', time:'15:00-18:00', lat:43.4200, lng:83.3500, desc:'下午时间充裕可先走河谷草原' },
+      { name:'那拉提河边露营', type:'hotel', time:'晚间', lat:43.4300, lng:83.4000, desc:'巩乃斯河边露营', budget:'露营免费', detail:'镇外巩乃斯河有河边露营点，注意安全。' },
+    ]
+  },
+  {
+    id: 8, label: 'Day 8', title: 'Day 8 — 那拉提自驾全天', date: '第8天', color: '#ff3b30',
+    locations: [
+      { name:'那拉提自驾抢票⚠', type:'spot', time:'07:00⏰', lat:43.4400, lng:83.4200, desc:'【必须提前7天抢票】"那拉提旅游"公众号/小程序每天7:00开抢', pay:1, budget:'自驾票300元/车', detail:'每天限300辆，提前7天放票。设闹钟7点准时秒杀！抢不到坐区间车135元/人。' },
+      { name:'空中草原', type:'spot', time:'08:00-13:00', lat:43.4300, lng:83.3800, desc:'自驾游览空中草原+游牧人家', pay:1, budget:'自驾票300元/车', detail:'空中草原必去，游牧人家网红桥。' },
+      { name:'游牧人家网红桥', type:'spot', time:'11:00-12:00', lat:43.4100, lng:83.3700, desc:'那拉提标志性打卡点', detail:'旺季排队较长，建议早去。' },
+      { name:'河谷草原', type:'spot', time:'14:00-16:00', lat:43.4000, lng:83.3200, desc:'下午走河谷草原，不同风格' },
+      { name:'那拉提住宿/露营', type:'hotel', time:'晚间', lat:43.4400, lng:83.4200, desc:'住那拉提镇' },
+    ]
+  },
+  {
+    id: 9, label: 'Day 9', title: 'Day 9 — 那拉提 → 巴音布鲁克日落', date: '第9天', color: '#af52de',
+    locations: [
+      { name:'独库公路中段', type:'transport', time:'10:00-11:30', lat:43.25, lng:83.8, desc:'那拉提→巴音布鲁克 90km 独库中路', pay:1, detail:'独库公路沿途风景壮观，注意天气和路况。' },
+      { name:'巴音布鲁克草原', type:'spot', time:'14:00-17:00', lat:43.0300, lng:84.1500, desc:'天鹅湖+草原湿地', pay:1, budget:'门票65+区间车75元', detail:'"巴音布鲁克景区"公众号购票。先游览天鹅湖。' },
+      { name:'九曲十八弯日落🌅', type:'spot', time:'19:00-21:30', lat:42.9800, lng:84.1000, desc:'看9个太阳的日落奇观！7月日落约21:00-21:30', pay:1, detail:'巴音布鲁克的灵魂体验！带羽绒服！日落时温度骤降到5-10\u2103。' },
+      { name:'巴音布鲁克镇住宿', type:'hotel', time:'晚间', lat:43.0300, lng:84.1500, desc:'住酒店（海拔2500m，不适合露营）', pay:1, budget:'300-500元/晚', detail:'⚠海拔高、晚上冷、蚊虫多，必须住酒店。' },
+    ]
+  },
+  {
+    id: 10, label: 'Day 10', title: 'Day 10 — 独库公路 → 伊宁 → 返程', date: '返程日', color: '#007aff',
+    locations: [
+      { name:'独库公路回味', type:'transport', time:'08:00-11:00', lat:43.2, lng:83.5, desc:'巴音→那拉提段，补拍照片' },
+      { name:'那拉提→伊宁', type:'transport', time:'11:00-14:30', lat:43.6, lng:82.0, desc:'那拉提→伊宁 250km 约3.5h' },
+      { name:'伊宁机场还车', type:'transport', time:'15:00', lat:43.9555, lng:81.3342, desc:'还车前往机场' },
+      { name:'（备选）半日伊宁', type:'spot', time:'—', lat:43.9075, lng:81.3175, desc:'航班晚可选：六星街逛吃采购干果', pay:0.5 },
+      { name:'（备选）库车方向', type:'spot', time:'—', lat:41.7200, lng:82.9500, desc:'方案B：走独库南段→库车→飞回（走完独库全段）', pay:0.5, detail:'从巴音走独库南段到库车约3h，逛库车王府、天山神秘大峡谷，库车机场飞回。' },
+    ]
+  }
+];
+
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  REPLACE THIS SECTION — Overview tab content                ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+function overviewContent() {
+  let html = '<div class="hero">' +
+    '<h1>🏔️ 新疆伊犁环线</h1>' +
+    '<p class="subtitle">10天9晚 · 自驾 · 露营+酒店混合</p>' +
+  '</div>' +
+  '<div class="info-grid">' +
+    '<div class="info-card"><div class="label">📅 行程</div><div class="value">10天</div></div>' +
+    '<div class="info-card"><div class="label">🚗 交通</div><div class="value">伊宁自驾</div></div>' +
+    '<div class="info-card"><div class="label">🏕️ 住宿</div><div class="value">露营+酒店混合</div></div>' +
+    '<div class="info-card"><div class="label">💰 预算</div><div class="value">约5000-8000元/人</div></div>' +
+  '</div>' +
+  '<div class="info-card" style="margin-bottom:20px">' +
+    '<div class="label">📋 行程速览</div>' +
+    '<div style="font-size:14px;line-height:1.6;margin-top:8px">' +
+    '<b>Day 1</b> 抵达伊宁 → 赛里木湖（露营🏕️）<br>' +
+    '<b>Day 2</b> 赛湖日出 → 果子沟 → 伊宁（🏨酒店）<br>' +
+    '<b>Day 3</b> 伊宁 → 喀拉峻 → 特克斯（🏨/🏕️）<br>' +
+    '<b>Day 4</b> 特克斯 → 琼库什台秘境（露营🏕️）<br>' +
+    '<b>Day 5</b> 琼库什台 → 昭苏油菜花 → 夏塔（🏨/🏕️）<br>' +
+    '<b>Day 6</b> 夏塔全天徒步看冰川（🏨/🏕️）<br>' +
+    '<b>Day 7</b> 夏塔 → 那拉提（🏨/🏕️）<br>' +
+    '<b>Day 8</b> 那拉提自驾全天⚠️需抢票（🏨/🏕️）<br>' +
+    '<b>Day 9</b> 那拉提 → 巴音布鲁克日落（🏨酒店）<br>' +
+    '<b>Day 10</b> 独库公路 → 伊宁 → 返程' +
+    '</div>' +
+  '</div>' +
+  '<div class="info-card" style="margin-bottom:20px">' +
+    '<div class="label">🆘 自驾抢票提醒</div>' +
+    '<div style="font-size:14px;line-height:1.6;margin-top:8px">' +
+    '⚠️ <b>那拉提自驾票</b>：每天限300辆！提前7天在"那拉提旅游"公众号/小程序抢<br>' +
+    '&nbsp;&nbsp;放票时间：每天早上<b>7:00</b>（设闹钟！）<br>' +
+    '&nbsp;&nbsp;抢不到可坐区间车135元/人<br><br>' +
+    '✅ 赛里木湖：公众号购票，无需抢<br>' +
+    '✅ 喀拉峻：公众号购票，无需抢<br>' +
+    '✅ 夏塔："智游昭苏"公众号，建议提前3-5天<br>' +
+    '✅ 巴音布鲁克：公众号购票，建议提前购买' +
+    '</div>' +
+  '</div>' +
+  '<div class="info-card" style="margin-bottom:20px">' +
+    '<div class="label">🏕️ 露营信息</div>' +
+    '<div style="font-size:14px;line-height:1.6;margin-top:8px">' +
+    '✅ <b>可以露营</b>：赛里木湖（南门营地/野营）、喀拉峻草原、琼库什台后山、夏塔景区外、那拉提河边<br>' +
+    '❌ <b>必须住酒店</b>：伊宁市区、特克斯县城、巴音布鲁克镇（高海拔、晚上冷、蚊虫多）、昭苏县城' +
+    '</div>' +
+  '</div>' +
+  '<div class="info-card" style="margin-bottom:20px">' +
+    '<div class="label">🧳 行李建议</div>' +
+    '<div style="font-size:14px;line-height:1.6;margin-top:8px">' +
+    '• 防晒霜+墨镜+帽子（高原紫外线极强！）<br>' +
+    '• 冲锋衣/羽绒服（赛湖/巴音布鲁克晚上5-10°C）<br>' +
+    '• 徒步鞋（夏塔徒步必备）<br>' +
+    '• 帐篷+睡袋（温标0°C左右）<br>' +
+    '• 离线地图（新疆部分路段无信号）<br>' +
+    '• 沿途见加油站就加满油' +
+    '</div>' +
+  '</div>';
+  let idx = DAYS.findIndex(d => d.id === 0);
+  if (idx >= 0) { DAYS.splice(idx, 1); }
+  html += '<div class="section-head">每日详情</div>';
+  DAYS.forEach(function(d) {
+    var title = d.title || 'Day ' + d.id;
+    html += '<div class="day-link" onclick="go(' + d.id + ')"><span>' + title + '</span><span style="color:var(--text-tertiary)">→</span></div>';
+  });
+  return html;
 }
 
-const map = L.map('map').setView([43.7, 82.8], 7);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 18,
-  attribution: '&copy; OSM'
-}).addTo(map);
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  ENGINE — Do not modify below unless customizing behavior   ║
+// ╚══════════════════════════════════════════════════════════════╝
 
-const places = [
-  { name: '伊宁', lat: 43.914, lng: 81.319, desc: '起终点·取还车', tag: 'transport' },
-  { name: '赛里木湖', lat: 44.598, lng: 81.168, desc: '大西洋最后一滴眼泪·露营🏕️', tag: 'scenic' },
-  { name: '果子沟大桥', lat: 44.385, lng: 81.125, desc: '壮观峡谷大桥', tag: 'scenic' },
-  { name: '喀拉峻草原', lat: 43.180, lng: 82.500, desc: '世界自然遗产·五花草甸', tag: 'scenic' },
-  { name: '特克斯', lat: 43.220, lng: 81.840, desc: '八卦城·无红绿灯', tag: 'hotel' },
-  { name: '琼库什台', lat: 43.080, lng: 82.130, desc: '乌孙古道·秘境露营🏕️', tag: 'scenic' },
-  { name: '昭苏', lat: 43.150, lng: 81.130, desc: '油菜花海·天马之乡', tag: 'scenic' },
-  { name: '夏塔', lat: 42.680, lng: 80.530, desc: '冰川徒步·夏塔古道🧊', tag: 'scenic' },
-  { name: '那拉提草原', lat: 43.430, lng: 83.640, desc: '空中草原·自驾需抢票⚠️', tag: 'scenic' },
-  { name: '巴音布鲁克', lat: 43.030, lng: 84.150, desc: '九曲十八弯·日落🌅', tag: 'scenic' },
-  { name: '独库公路', lat: 43.600, lng: 83.800, desc: '最美公路·一日四季', tag: 'transport' },
-];
+const map = L.map('map', { center: [HOTEL.lat || 35.69, HOTEL.lng || 139.74], zoom: 12, zoomControl: false, attributionControl: true });
+L.control.zoom({ position: 'topright' }).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
 
-places.forEach(p => {
-  const colorMap = { scenic: '#2e7d32', food: '#e65100', hotel: '#1565c0', transport: '#6a1b9a' };
-  const color = colorMap[p.tag] || '#999';
-  L.circleMarker([p.lat, p.lng], { radius: 8, color, fillColor: color, fillOpacity: 0.7 })
-    .addTo(map)
-    .bindPopup(`<div class="popup-marker"><div class="popup-title">${p.name}</div><div class="popup-desc">${p.desc}</div></div>`);
+/* ── Geolocation ── */
+const LocateControl = L.Control.extend({
+  options: { position: 'bottomright' },
+  onAdd() {
+    const btn = L.DomUtil.create('button', 'locate-btn');
+    btn.innerHTML = '📍';
+    btn.title = '我的位置';
+    L.DomEvent.disableClickPropagation(btn);
+    btn.addEventListener('click', () => {
+      btn.classList.add('active');
+      map.locate({ setView: true, maxZoom: 15 });
+    });
+    this._btn = btn;
+    return btn;
+  }
+});
+new LocateControl().addTo(map);
+let locMarker, locCircle;
+map.on('locationfound', e => {
+  const r = e.accuracy / 2;
+  if (locMarker) { locMarker.setLatLng(e.latlng); locCircle.setLatLng(e.latlng).setRadius(r); }
+  else {
+    locMarker = L.marker(e.latlng, {
+      icon: L.divIcon({ className:'', html:'<div style="width:14px;height:14px;border-radius:50%;background:#007aff;border:2.5px solid #fff;box-shadow:0 0 6px rgba(0,122,255,.5)"></div><div class="loc-pulse" style="position:absolute;top:0;left:0"></div>', iconSize:[14,14], iconAnchor:[7,7] }),
+      zIndexOffset: 2000
+    }).addTo(map);
+    locCircle = L.circle(e.latlng, { radius: r, color: '#007aff', fillColor: '#007aff', fillOpacity: .08, weight: 1 }).addTo(map);
+  }
+});
+map.on('locationerror', () => {});
+
+function icon(color, emoji) {
+  return L.divIcon({ className: '', html: `<div style="width:28px;height:28px;border-radius:50%;background:${color};border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.18)">${emoji||''}</div>`, iconSize: [28,28], iconAnchor: [14,14], popupAnchor: [0,-16] });
+}
+
+if (HOTEL.lat) L.marker([HOTEL.lat, HOTEL.lng], { icon: icon('#ff9500','🏨'), zIndexOffset: 1000 }).addTo(map).bindPopup(`<b>${HOTEL.name}</b>`);
+
+let markers = [], polylines = [];
+const emojis = { food:'🍽️', spot:'📍', hotel:'🏨', transport:'🚃', drink:'🍺' };
+
+function clearMap() { markers.forEach(m=>map.removeLayer(m)); polylines.forEach(p=>map.removeLayer(p)); markers=[]; polylines=[]; }
+
+function showDay(idx) {
+  clearMap();
+  if (idx === 0) {
+    const pts = [];
+    DAYS.forEach(d => d.locations.forEach(l => { if(l.lat) pts.push([l.lat,l.lng]); }));
+    if(pts.length) map.fitBounds(pts, {padding:[30,30]});
+    DAYS.slice(1).forEach(d => {
+      d.locations.filter(l=>l.time!=='—').forEach(l => {
+        const m = L.circleMarker([l.lat,l.lng], { radius:4, fillColor:d.color, color:'#fff', weight:1.5, fillOpacity:.9 }).addTo(map).bindPopup(`<b>${l.name}</b><br><span style="color:#86868b">${d.label}</span>`);
+        markers.push(m);
+      });
+    });
+    return;
+  }
+  const day = DAYS.find(d=>d.id===idx);
+  if(!day) return;
+  const coords = [];
+  day.locations.forEach(l => {
+    if(!l.lat) return;
+    const m = L.marker([l.lat,l.lng], { icon: icon(day.color, emojis[l.type]||'📌') }).addTo(map);
+    const gmapQ = l.gmap||encodeURIComponent(l.name+' Tokyo');
+    m.bindPopup(`<b>${l.name}</b>${l.time!=='—'?'<br><span style="color:#86868b">'+l.time+'</span>':''}<br>${l.desc}${l.budget?'<br><span style="color:#ff9500">'+l.budget+'</span>':''}<br><a href="#" onclick="event.preventDefault();openAS('${l.name.replace(/'/g,"\\'")}',${l.lat},${l.lng},'${gmapQ}')">📍 导航</a>${l.xhs?' · <a href="'+l.xhs+'" target="_blank">📕 小红书</a>':''}`);
+    markers.push(m);
+    if(l.time!=='—') coords.push([l.lat,l.lng]);
+  });
+  if(coords.length>1) { const pl = L.polyline(coords, { color:day.color, weight:2.5, opacity:.5, dashArray:'6,5' }).addTo(map); polylines.push(pl); }
+  if(coords.length) map.fitBounds(coords, { padding:[40,40], maxZoom:14 });
+}
+
+// ══════════ RENDER ══════════
+function payChips(pay) {
+  if(!pay) return '';
+  let h = '<div class="pays">';
+  const m = { cash:'💴', card:'💳', suica:'Suica', paypay:'PayPay', alipay:'支付宝', wechat:'微信' };
+  for(const [k,label] of Object.entries(m)) {
+    if(pay[k]!==undefined) { const c = pay[k]===1?'ok':pay[k]===0.5?'idk':'no'; h += `<span class="pay ${c}">${label}</span>`; }
+  }
+  return h+'</div>';
+}
+
+// ── 运行环境检测：在第三方 App 的 WebView 里，自定义 scheme 基本会被拦截 ──
+const IN_APP_WEBVIEW = (() => {
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return /micromessenger|xhs|xhsdiscover|discover\/|tiktok|aweme|weibo|qq\/|qqbrowser|alipayclient|dingtalk|lark|feishu|ucbrowser|baiduboxapp|toutiao|newsarticle/.test(ua);
+})();
+
+function xhsKeyword(loc) {
+  if(loc.xhsKeyword) return loc.xhsKeyword.trim();
+  return (loc.name||'').replace(/⭐.*$/g,'').replace(/（.*?）/g,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim();
+}
+function xhsAppUrl(loc) { return `xhsdiscover://search/result?keyword=${encodeURIComponent(xhsKeyword(loc))}&target_search=notes&source=deeplink`; }
+function xhsWebUrl(loc) { return `https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(xhsKeyword(loc))}&source=web_explore_feed`; }
+
+function dpKeyword(loc) {
+  if(loc.dianpingKeyword) return loc.dianpingKeyword.trim();
+  return (loc.name||'').replace(/⭐.*$/g,'').replace(/（.*?）/g,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim();
+}
+function dpAppUrl(loc) { return `dianping://searchshoplist?keyword=${encodeURIComponent(dpKeyword(loc))}`; }
+function dpWebUrl(loc) { return `https://m.dianping.com/searchshop?keyword=${encodeURIComponent(dpKeyword(loc))}`; }
+
+window._extLocs = {};
+DAYS.forEach(d => d.locations.forEach(l => { window._extLocs[`${d.id}::${l.name}`] = l; }));
+window._xhsLocs = window._extLocs;
+
+function openExt(key, kind) {
+  const loc = window._extLocs[key]; if(!loc) return false;
+  if (IN_APP_WEBVIEW) {
+    window.location.href = kind==='dp' ? dpWebUrl(loc) : xhsWebUrl(loc);
+  } else {
+    window.location.href = kind==='dp' ? dpAppUrl(loc) : xhsAppUrl(loc);
+  }
+  return false;
+}
+function openXhs(key) { return openExt(key, 'xhs'); }
+function openDp(key)  { return openExt(key, 'dp'); }
+
+function locCard(loc, dayIdx) {
+  const dot = loc.type==='food'?'food':loc.type==='spot'?'spot':loc.type==='drink'?'drink':loc.type==='hotel'?'hotel':'transport';
+  const bdg = loc.type==='food'?'<span class="badge food">餐</span>':loc.type==='spot'?'<span class="badge spot">景</span>':loc.type==='drink'?'<span class="badge drink">饮</span>':'';
+  const uid = `d${dayIdx}-${loc.name.replace(/\W/g,'')}`;
+  const locKey = `${dayIdx}::${loc.name}`;
+  const gmapQ = loc.gmap||encodeURIComponent(loc.name+' Tokyo');
+  let lnk = `<button class="btn nav" onclick="openAS('${loc.name.replace(/'/g,"\\'")}',${loc.lat},${loc.lng},'${gmapQ}')">📍 导航</button>`;
+  if(loc.xhs||loc.xhsKeyword) {
+    const xhsHref = IN_APP_WEBVIEW ? xhsWebUrl(loc) : xhsAppUrl(loc);
+    const xhsLabel = IN_APP_WEBVIEW ? '📕 小红书' : '📕 小红书 App';
+    lnk += `<a href="${xhsHref}" onclick="return openXhs('${locKey.replace(/'/g,"\\'")}')" class="btn xhs">${xhsLabel}</a>`;
+  }
+  const dpEnabled = loc.dianping !== false &&
+    (loc.dianping || loc.dianpingKeyword || loc.type==='food' || loc.type==='drink');
+  if(dpEnabled) {
+    const dpHref = IN_APP_WEBVIEW ? dpWebUrl(loc) : dpAppUrl(loc);
+    const dpLabel = IN_APP_WEBVIEW ? '🍜 大众点评' : '🍜 大众点评 App';
+    lnk += `<a href="${dpHref}" onclick="return openDp('${locKey.replace(/'/g,"\\'")}')" class="btn dp">${dpLabel}</a>`;
+  }
+  if(loc.reserve) lnk += `<a href="${loc.reserve}" target="_blank" class="btn rsv">📅 预约</a>`;
+  return `<div class="tl-item"><div class="tl-dot ${dot}"></div><div class="card" onclick="if(!event.target.closest('.btn,.links'))toggle('${uid}')"><div class="time">${loc.time!=='—'?loc.time:'备选'}</div><div class="name">${bdg} ${loc.name}</div><div class="desc">${loc.desc}</div>${loc.budget?'<div class="budget">'+loc.budget+'</div>':''}${payChips(loc.pay)}<div class="links">${lnk}</div>${loc.detail?'<div class="details" id="'+uid+'">'+loc.detail.replace(/\n/g,'<br>')+'</div>':''}</div></div>`;
+}
+
+function renderDay(idx) {
+  const d = DAYS.find(x=>x.id===idx); if(!d) return '';
+  const main = d.locations.filter(l=>l.time!=='—');
+  const alt = d.locations.filter(l=>l.time==='—');
+  let h = `<div class="day-head"><h2>${d.title}</h2><p>${d.date}</p></div>`;
+  if(main.length) { h += '<div class="section-head">行程</div><div class="timeline">'; main.forEach(l => h += locCard(l, idx)); h += '</div>'; }
+  if(alt.length) { h += '<div class="section-head">备选</div><div class="timeline">'; alt.forEach(l => h += locCard(l, idx)); h += '</div>'; }
+  return h;
+}
+
+// ══════════ NAV ══════════
+let cur = 0;
+const tabsEl = document.getElementById('tabs');
+const contentEl = document.getElementById('content');
+
+DAYS.forEach(d => {
+  const btn = document.createElement('button');
+  btn.className = 'tab' + (d.id===0?' active':'');
+  btn.dataset.day = d.id;
+  btn.textContent = d.label;
+  tabsEl.appendChild(btn);
 });
 
-const route = [
-  [43.914,81.319],[44.598,81.168],[44.385,81.125],[43.180,82.500],
-  [43.220,81.840],[43.080,82.130],[43.150,81.130],[42.680,80.530],
-  [43.430,83.640],[43.030,84.150],[43.600,83.800],[43.914,81.319]
-];
-L.polyline(route, { color: '#e65100', weight: 2, dashArray: '6, 6' }).addTo(map);
+function go(idx) {
+  cur = idx;
+  tabsEl.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', +t.dataset.day===idx));
+  contentEl.innerHTML = idx===0 ? overviewContent() : renderDay(idx);
+  showDay(idx);
+  contentEl.scrollTo({top:0});
+  const tab = tabsEl.querySelector(`[data-day="${idx}"]`);
+  if(tab) tab.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+}
+
+function toggle(id) { const el=document.getElementById(id); if(el) el.classList.toggle('closed'); }
+
+tabsEl.addEventListener('click', e => { const t=e.target.closest('.tab'); if(t) go(+t.dataset.day); });
+
+go(0);
+
+/* ── Action Sheet for Navigation ── */
+const asOverlay = document.createElement('div');
+asOverlay.className = 'as-overlay';
+asOverlay.innerHTML = `<div class="as-sheet">
+  <div class="as-group" id="as-opts"></div>
+  <div class="as-group"><button class="as-item as-cancel" onclick="closeAS()">取消</button></div>
+</div>`;
+document.body.appendChild(asOverlay);
+asOverlay.addEventListener('click', e => { if (e.target === asOverlay) closeAS(); });
+
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+function amapAppUrl(name, lat, lng) {
+  const scheme = IS_IOS ? 'iosamap' : 'androidamap';
+  return `${scheme}://viewMap?sourceApplication=trip&poiname=${encodeURIComponent(name)}&lat=${lat}&lon=${lng}&dev=0`;
+}
+function amapWebUrl(name, lat, lng) {
+  return `https://uri.amap.com/marker?position=${lng},${lat}&name=${encodeURIComponent(name)}&src=trip&coordinate=wgs84&callnative=1`;
+}
+function openAmap(name, lat, lng) {
+  if (IN_APP_WEBVIEW) { window.open(amapWebUrl(name, lat, lng)); return; }
+  window.location.href = amapAppUrl(name, lat, lng);
+}
+
+function openAS(name, lat, lng, gmap) {
+  const q = gmap || encodeURIComponent(name + ' Tokyo');
+  const encName = encodeURIComponent(name);
+  const safeName = name.replace(/'/g,"\\'");
+  // WebView 内 maps:// 通常被拦截，改用 https Apple Maps URL —— iOS 系统会自动拉起 Apple Maps
+  const appleUrl = IN_APP_WEBVIEW
+    ? `https://maps.apple.com/?q=${lat},${lng}&ll=${lat},${lng}&name=${encName}`
+    : `maps://maps.apple.com/?q=${lat},${lng}&name=${encName}`;
+  const googleUrl = `https://www.google.com/maps/search/?api=1&query=${q}`;
+  document.getElementById('as-opts').innerHTML =
+    `<button class="as-item" onclick="window.open('${appleUrl}');closeAS()">🍎 Apple Maps</button>` +
+    `<button class="as-item" onclick="window.open('${googleUrl}');closeAS()">🗺️ Google Maps</button>` +
+    `<button class="as-item" onclick="openAmap('${safeName}',${lat},${lng});closeAS()">🧭 高德地图 App</button>`;
+  asOverlay.classList.add('show');
+}
+function closeAS() { asOverlay.classList.remove('show'); }
 </script>
 </body>
 </html>
